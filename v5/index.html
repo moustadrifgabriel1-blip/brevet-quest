@@ -613,7 +613,7 @@ window.bilanRappels=(n,quand)=>{const fb=document.querySelector('#nfb');if(!fb)r
  if(quand==='refus'){fb.style.color='var(--bad)';fb.textContent='Notifications refusées. Autorise les dans Réglages, Brevet Quest.';return}
  if(quand==='desactive'){fb.style.color='var(--ink2)';fb.textContent='Rappels désactivés.';return}
  const d=new Date(quand);fb.style.color='var(--ok)';fb.textContent=n+' rappels programmés. Le prochain '+d.toLocaleString('fr-CH',{weekday:'long',hour:'2-digit',minute:'2-digit'})+'.'};
-function pushRappels(){if(!BRIDGE)return;try{BRIDGE.postMessage({on:!!S.notif.on,hour:S.notif.h,minute:S.notif.m,due:dues().length,streak:streakNow(),jamaisVues:TOUS().filter(x=>!S.sr[x.id]).length})}catch(e){}}
+function pushRappels(){if(!BRIDGE)return;try{BRIDGE.postMessage({on:!!S.notif.on,hour:S.notif.h,minute:S.notif.m,due:0,streak:streakNow(),jamaisVues:0})}catch(e){}}
 
 /* ===================== RANGS ===================== */
 const RANKS=[[0,'Apprenti'],[450,'Aide monteur'],[1250,'Monteur de réseau'],[2500,'Chef d\'équipe'],[4400,'Contremaître'],[6600,'Chef de projet'],[9400,'Spécialiste de réseau breveté']];
@@ -713,12 +713,12 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
    pièces et quêtes ne vivaient qu'en mémoire : ils n'étaient enregistrés que si noter() passait
    juste après. Une révision libre, une note lue ou un lien suivi les perdaient au rechargement. */
 function repondu(ok,q){newDay();S.day.n++;if(ok)S.day.ok++;const t=today();S.hist[t]=(typeof S.hist[t]==='number'?S.hist[t]:0)+1;touchStreak();questAdd('ans');if(ok){questAdd('ok');if(q&&q.t==='num')questAdd('num')}
- if(!S.day.goal&&S.day.n>=(S.goal||20)){S.day.goal=true;coffre()}
+ if(!S.day.goal&&S.day.n>=(S.goal||MISSION)){S.day.goal=true;coffre()}
  save()}
-function coffre(){celebrate({e:'gift',h:'Objectif du jour atteint !',p:(S.goal||20)+' réponses aujourd\'hui. Un coffre t\'attend.',btn:'Ouvrir le coffre',sound:'win',conf:false,then:d=>{const r=Math.random();let e,h;if(r<.15&&(S.freeze||0)<2){S.freeze=(S.freeze||0)+1;e='snow';h='Un gel de série !'}else{const c=r<.7?10+Math.floor(Math.random()*21):40+Math.floor(Math.random()*21);S.coins+=c;e='coin';h='+'+c+' pièces !'}save();SFX.chest();hap('big');confetti(90);
+function coffre(){celebrate({e:'gift',h:'Objectif du jour atteint !',p:(S.goal||MISSION)+' réponses aujourd\'hui. Un coffre t\'attend.',btn:'Ouvrir le coffre',sound:'win',conf:false,then:d=>{const r=Math.random();let e,h;if(r<.15&&(S.freeze||0)<2){S.freeze=(S.freeze||0)+1;e='snow';h='Un gel de série !'}else{const c=r<.7?10+Math.floor(Math.random()*21):40+Math.floor(Math.random()*21);S.coins+=c;e='coin';h='+'+c+' pièces !'}save();SFX.chest();hap('big');confetti(90);
  d.querySelector('.big').innerHTML=ic(e);d.querySelector('h2').textContent=h;d.querySelector('p').textContent=e==='snow'?'Il protège ta série un jour sans jouer. Tu en as '+S.freeze+'.':'À demain pour le prochain coffre.';d.querySelector('#cele-ok').textContent='Super';return true}})}
 function gainXP(n){if(!n)return;const before=rank().name;S.xp+=n;questAdd('xp',n);save();const a=rank();if(a.name!==before&&S.rankSeen!==a.name){S.rankSeen=a.name;celebrate({e:'medal',h:'Nouveau rang : '+a.name,p:a.nx?'Palier franchi. Le suivant, '+a.nx[1]+', est à '+(a.nx[0]-S.xp)+' XP.':'Rang maximum. Il n\'y a plus rien au-dessus.',sound:'up'})}}
-function objectifLine(){const n=todayN(),g=S.goal||20;return `<div class="obj"><span>Objectif du jour</span><div class="bar"><i style="width:${Math.min(100,n/g*100)}%"></i></div><span class="mono">${Math.min(n,g)} / ${g}${n>=g?' ✓':''}</span></div>`}
+function objectifLine(){const n=todayN(),g=S.goal||MISSION;return `<div class="obj"><span>Objectif du jour</span><div class="bar"><i style="width:${Math.min(100,n/g*100)}%"></i></div><span class="mono">${Math.min(n,g)} / ${g}${n>=g?' ✓':''}</span></div>`}
 
 const fmtList=(p,wrap)=>{const re=/(^|[.:;,]\s)<b>(\d{1,2})<\/b>\s(?=(?!et\b|ou\b)[A-Za-zÀ-ÿ'’«]{2,})/g;const ms=[...p.matchAll(re)].filter(m=>+m[2]<=40);
  if(ms.length<2||ms[0][2]>12)return null;for(let i=1;i<ms.length;i++)if(+ms[i][2]<=+ms[i-1][2])return null;
@@ -1064,7 +1064,9 @@ function nextChapter(){for(let li=1;li<=NCH;li++)if(chapVu(li)&&!chapFini(li))re
    50 par défaut, soit les 75 ci-dessus avec 25 nouvelles). Gab voyait 80 cartes avec 25 nouvelles et
    20 de réglées : le 20 était l'objectif quotidien, et les révisions dues n'avaient pas de limite (80 en dur).
    Les cartes dues au-delà du plafond attendent le lendemain, les plus en retard passent d'abord. */
-const NQ_DEF=25,RQ_DEF=50;
+/* 14 déc. 2026, Gab : « hyper lourd, je lâche ». Paquet ramené à 490 cartes environ (allege.json), charge par défaut
+   10 nouvelles et 20 révisions, soit une dizaine de minutes. Tout le paquet est vu en 7 semaines. */
+const NQ_DEF=10,RQ_DEF=20;
 /* Révisions encore permises aujourd'hui (les cartes fragiles et les rappels en font partie). */
 const revRest=()=>Math.max(0,(S.rq||RQ_DEF)-(S.day.rv||0));
 /* Nouvelles : dans la limite du réglage et de ce qui reste de la charge du jour, révisions comprises. */
@@ -1129,21 +1131,19 @@ function rafraichir(){if(document.body.classList.contains('focus')||G3)return;ta
 function hud(){const r=rank();return `<div class="top"><div class="xp"><div class="lbl"><span>${r.name}</span><span>${r.nx?r.nx[0]-S.xp+' XP avant '+r.nx[1]:'Rang maximum'}</span></div><div class="bar"><i style="width:${r.pct}%"></i></div></div><span class="pill" title="Pièces">${ic('coin')}${S.coins}</span><span class="pill fire${S.streak.last===today()?' lit':''}" title="Série">${ic('flame')}${streakNow()}</span></div>`}
 
 /* ===================== AUJOURD'HUI ===================== */
-function greet(){const h=new Date().getHours(),s=streakNow(),n=todayN(),g=S.goal||20;const hi=h<5?'Bonne nuit':h<12?'Bonjour':h<18?'Bonjour':'Bonsoir';
+function greet(){const h=new Date().getHours(),s=streakNow(),n=todayN(),g=S.goal||MISSION;const hi=h<5?'Bonne nuit':h<12?'Bonjour':h<18?'Bonjour':'Bonsoir';
  const line=S.day.goal?'Objectif du jour atteint. Tout ce que tu fais en plus est du bonus.':n?pl(n,'réponse')+' aujourd\'hui, encore '+Math.max(0,g-n)+' pour l\'objectif.':s?'Série de '+pl(s,'jour')+' en cours. Une session, et elle continue.':'Une session par jour, et le cours rentre tout seul.';
  return {hi,line}}
 function risque(){const s=S.streak.n,t=today();if(!s||S.streak.last===t)return '';const now=streakNow();
  if(!now)return `<div class="risk">${ic('flame')}<div><b>Ta série de ${pl(s,'jour')} s'est éteinte.</b> Une seule réponse aujourd'hui, et une nouvelle démarre.</div></div>`;
  if(new Date().getHours()<17)return '';return `<div class="risk">${ic('flame')}<div><b>Ta série de ${pl(now,'jour')} expire à minuit.</b> Cinq cartes suffisent à la garder en vie.${S.freeze?' Tu as '+pl(S.freeze,'gel')+' en réserve.':''}</div></div>`}
-function anneau(){const n=todayN(),g=S.goal||20,p=Math.min(1,n/g),R=36,C=2*Math.PI*R,s=streakNow();
+function anneau(){const n=todayN(),g=S.goal||MISSION,p=Math.min(1,n/g),R=36,C=2*Math.PI*R,s=streakNow();
  return `<div class="today"><div class="ring${p>=1?' done':''}"><svg width="84" height="84" viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="${R}"/><circle class="fg" cx="42" cy="42" r="${R}" stroke-dasharray="${C}" style="stroke-dashoffset:${C}" data-to="${C*(1-p)}"/></svg><div class="c">${p>=1?ic('check'):'<span class="v">'+n+'<small>/'+g+'</small></span>'}</div></div><div><div class="eyebrow" style="margin:0">Objectif du jour · série de ${pl(s,'jour')}${(S.streak.best||0)>1?' · record '+S.streak.best:''}</div>${semaine()}</div></div>`}
 const estDimanche=()=>new Date().getDay()===0;
 /* Un seul bouton dit quoi faire maintenant : le retard d'abord, puis le dû, puis du nouveau, puis réciter. */
 function nextAction(){const f=fileDuJour(),fr=frDue().length,nx=nextChapter(),tot=f.retard.length+f.auj.length;
  if(S.cas&&estDimanche()&&casDue().length)return{id:'m-cas',e:'doc',t:'Étude de cas du dimanche',s:'Sur papier, comme à l\'épreuve 1, puis le corrigé'};
- if(f.retard.length)return{id:'m-go',e:'alert',t:'Rattraper le retard',s:pl(f.retard.length,'carte')+' en retard'+(f.auj.length?', '+f.auj.length+' dues aujourd\'hui':'')+' · environ '+Math.max(2,Math.ceil(Math.min(tot,60)/4))+' min'};
- if(f.auj.length)return{id:'m-go',e:'review',t:'Réviser',s:pl(f.auj.length,'carte due','cartes dues')+(f.nv.length?' puis '+pl(f.nv.length,'nouvelle')+'':'')+' · environ '+Math.max(2,Math.ceil(f.auj.length/4))+' min'};
- if(f.nv.length&&nx)return{id:'m-go',e:'bolt',t:'Apprendre',s:pl(f.nv.length,'nouvelle carte','nouvelles cartes')+' · chapitre '+nx+', '+L[nx].t};
+ if(tot||f.nv.length){const n=mission().length;return{id:'m-go',e:'bolt',t:todayN()>=MISSION?'Mission bonus':'Mission du jour',s:pl(n,'carte')+' · environ '+Math.max(1,Math.ceil(n/3.5))+' min'}}
  if(fr)return{id:'m-fr',e:'mic',t:'Réciter une note',s:'Rappel libre à voix haute, puis auto évaluation'};
  return{id:'m-mix',e:'dice',t:'Examen blanc',s:'15 questions mélangées, tous chapitres vus'}}
 function aujourdhui(){newDay();const g=greet(),f=fileDuJour(),a=nextAction(),j=jx(),done=S.day.goal;
@@ -1154,7 +1154,7 @@ function aujourdhui(){newDay();const g=greet(),f=fileDuJour(),a=nextAction(),j=j
  if(a.id!=='m-fr'&&frDue().length)alts.push(['m-fr','mic','Réciter']);
  app.innerHTML=hud()+`<div class="hero" style="margin:4px 0 10px"><div class="jx">J${j>=0?'-':'+'}${Math.abs(j)}<small>${j>0?'avant l\'examen':j===0?'jour de l\'examen':'après l\'examen'}</small></div><h1 style="font-size:22px;margin-top:10px">${g.hi}</h1><p>${g.line}</p></div>`
  +risque()+anneau()
- +`<div class="grid3"><div class="stat new"><small>Nouvelles</small><span>${f.nv.length}</span></div><div class="stat due"><small>À revoir</small><span>${f.auj.length}</span></div><div class="stat late"><small>En retard</small><span>${f.retard.length}</span></div></div>`
+
  +`<button class="cta${done?' done':''}" id="${a.id}"><div><div class="s">${done?'Objectif atteint · en bonus':'À faire maintenant'}</div><div class="t">${a.t}</div><div class="s">${a.s}</div></div><div class="e">${done?ic('check'):ic(a.e)}</div></button>`
  +repriseHtml()+sortiesHtml()
  +`<div class="alts">${alts.map(x=>`<button class="btn ghost" id="${x[0]}">${ic(x[1])}${x[2]}</button>`).join('')}</div>`
@@ -1175,9 +1175,14 @@ const sorties=()=>Object.keys(S.susp).filter(id=>S.susp[id]&&!retiree(id)&&ITEM[
 function sortiesHtml(){const n=sorties().length,s=n>1?'s':'';return n?`<button class="btn ghost sm" id="m-sorties" style="margin:8px 0">${ic('alert')}${n} carte${s} sortie${s} de la file, au repos</button>`:''}
 function voirSorties(){go('stat');const d=app.querySelector('[data-pli="chap"]');if(d){d.open=true;d.scrollIntoView({block:'start'})}}
 /* La file du jour : retard, dû, puis nouvelles cartes dans la limite du quota. */
-function lancerFile(){const f=fileDuJour();const l=f.retard.concat(f.auj,f.nv);if(!l.length){toast(ic('check')+'Rien à réviser pour l\'instant');return}reviser(l,{titre:'Révision du jour'})}
+/* 14 déc. 2026, Gab (TDAH) : « 115 en retard, je ne rattraperai jamais, je lâche ». Plus de file à vider : une mission de
+   MISSION cartes (7 révisions au plus, le reste en nouvelles), environ 3 minutes. Elle remplit l'objectif du jour et ouvre le
+   coffre. Le retard n'est plus affiché nulle part : les cartes dues passent mission après mission, les plus anciennes d'abord. */
+const MISSION=10;
+function mission(){const f=fileDuJour(),rev=f.retard.concat(f.auj),r=rev.slice(0,f.nv.length?7:MISSION);return r.concat(f.nv.slice(0,MISSION-r.length))}
+function lancerFile(){const l=mission();if(!l.length){toast(ic('check')+'Rien à réviser pour l\'instant');return}reviser(l,{titre:todayN()>=MISSION?'Mission bonus':'Mission du jour'})}
 function bienvenue(){const t=today(),lo=S.lastOpen;if(lo===t)return;S.lastOpen=t;save({ts:false});if(!lo)return;const g=dayN(t)-dayN(lo);if(g<3)return;const nd=dues().length;
- celebrate({e:'smile',h:'Content de te revoir',p:(g>=7?'Une semaine sans nouvelles. ':g+' jours sans nouvelles. ')+(nd?nd+' cartes t\'attendent. Commence par cinq, le reste suivra.':'Rien de dû, parfait pour ouvrir un nouveau chapitre.'),conf:false,sound:'ok'})}
+ celebrate({e:'smile',h:'Content de te revoir',p:(g>=7?'Une semaine sans nouvelles. ':g+' jours sans nouvelles. ')+'Pas de retard à rattraper : une mission de 10 cartes, 3 minutes, et c\'est reparti.',conf:false,sound:'ok'})}
 /* Safari ignore user-scalable : seul le refus des gestes de zoom empêche vraiment l'agrandissement
    de la page. Le cerveau 3D n'est pas gêné : son calque intercepte les pointeurs avant que Safari
    n'y voie un geste de zoom, et il calcule lui même le pincement. */
@@ -1282,7 +1287,7 @@ function noter(id,g){const avant=S.sr[id];newDay();
  /* escalier de rappel : première rencontre vers le niveau 1 ; ensuite un niveau de plus après deux
     réussites de suite, un niveau de moins sur échec, jamais sous 1 (plus jamais de QCM seul) */
  const lv=niveau(avant),lp=avant&&avant.lp||0;
- if(!avant){apres.lv=1;apres.lp=0}else if(g===1){apres.lv=lv?Math.max(1,lv-1):0;apres.lp=0}else if(lp+1>=2&&lv<3){apres.lv=lv+1;apres.lp=0}else{apres.lv=lv;apres.lp=lp+1}
+ if(!avant){apres.lv=1;apres.lp=0}else if(g===1){apres.lv=lv?Math.max(1,lv-1):0;apres.lp=0}else if(lp+1>=2&&lv<2){apres.lv=lv+1;apres.lp=0}else{apres.lv=lv;apres.lp=lp+1}
  /* Un seul échec compté par jour et par carte (fj : jour du dernier échec compté). Les reprises de séance servent
     à apprendre, pas à mesurer : sinon une carte neuve ratée quatre fois de suite sortait de la file dès le premier jour. */
  if(g===1){if(avant&&avant.fj===t)apres.f=avant.f||0;apres.fj=t}else if(avant&&avant.fj)apres.fj=avant.fj;
@@ -1338,7 +1343,7 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
 /* Escalier de rappel par carte : 0 découverte (format d'origine), 1 texte à trous sur la bonne réponse,
    2 réponse libre, 3 « explique le comme à un apprenti ». Le niveau vit dans S.sr[id].lv (lp compte les
    réussites depuis le dernier palier). Une carte vue avant l'escalier compte au niveau 1. */
-const niveau=r=>!r?0:(r.lv==null?1:r.lv);
+const niveau=r=>!r?0:Math.min(2,r.lv==null?1:r.lv);   // 14 déc. 2026 : plus de palier 3 « explique le comme à un apprenti », trop lourd pour Gab
 /* Verso d'une carte retournée : la réponse est déjà affichée, la question est encore au dessus. L'explication
    ne garde que les phrases qui apportent autre chose (les trois quarts de leurs mots absents de la question
    et de la réponse), et perd le « Vrai. » ou « Faux. » hérité d'une question d'origine. */
@@ -1650,9 +1655,8 @@ function examenBlanc(i){let pool,titre;const o={examen:true,epr:i==null?-1:i};
 
 /* ===================== RÉVISER ===================== */
 function reviserHub(){const f=fileDuJour(),fr=frDue(),frag=Object.keys(S.sr).filter(id=>enJeu(id)&&etat(S.sr[id])==='frag'),tot=f.retard.length+f.auj.length+f.nv.length;
- app.innerHTML=hud()+`<div class="hero"><h1>Réviser</h1><p>Une carte à la fois. Tu réponds, tu vois l'explication, tu dis si c'était difficile. FSRS ramène chaque carte juste avant l'oubli.</p></div>
- <div class="grid3"><div class="stat new"><small>Nouvelles</small><span>${f.nv.length}</span></div><div class="stat due"><small>À revoir</small><span>${f.auj.length}</span></div><div class="stat late"><small>En retard</small><span>${f.retard.length}</span></div></div>
- ${tot?`<div style="height:12px"></div><button class="btn wide" id="go">${ic('review')}Commencer la file du jour (${tot})</button>${f.reportees?`<div class="tip" style="margin-top:10px">${pl(f.reportees,'autre carte due attend','autres cartes dues attendent')} demain : plafond de ${S.rq||RQ_DEF} révisions par jour (Profil, Rythme).</div>`:''}`:`<div class="tip" style="margin-top:12px">Rien à réviser pour l'instant. Les quotas du jour (${S.nq||NQ_DEF} nouvelles, ${S.rq||RQ_DEF} révisions) sont atteints : reviens demain, ou lance un examen blanc.</div>`}
+ app.innerHTML=hud()+`<div class="hero"><h1>Réviser</h1><p>Une mission, c'est 10 cartes et 3 minutes. Une par jour suffit.</p></div>
+ ${tot?`<div style="height:12px"></div><button class="btn wide" id="go">${ic('review')}${todayN()>=MISSION?'Mission bonus':'Mission du jour'} · ${pl(mission().length,'carte')}, environ 3 min</button>${todayN()>=MISSION?`<div class="tip" style="margin-top:10px">Mission du jour faite. Tu peux t'arrêter là, le reste est du bonus.</div>`:''}`:`<div class="tip" style="margin-top:12px">Rien à réviser pour l'instant. Reviens demain, ou lance un examen blanc.</div>`}
  ${frag.length?`<div style="height:8px"></div><button class="btn wide ghost" id="frag">Travailler mes ${Math.min(frag.length,15)} points fragiles</button>`:''}
  ${fr.length?`<div style="height:8px"></div><button class="btn wide ghost" id="rec">${ic('mic')}Rappel libre · réciter ${pl(Math.min(fr.length,5),'note')}</button>`:''}
  <div class="card" style="margin-top:14px"><div class="eyebrow">Examens blancs par épreuve</div><p style="color:var(--ink2);font-size:14.5px;margin:6px 0 10px">Au format de l'épreuve, chronométrés, chapitres mélangés. La note sur 6 est gardée dans les statistiques.</p>${EPR.map((e,i)=>{const st=eprStat(i),f=FMT[i];return `<button class="lrow" data-epr="${i}"><div><b>${e.n}</b> · ${esc(e.t)} · ${e.p}<small>${f.n} questions en ${f.m} min${f.s?' · '+f.s:''} · ${st.seen} % vu · ${st.mast} % ancré</small></div>${ic('chevR')}</button>`}).join('')}
@@ -2491,7 +2495,7 @@ const clsNote=n=>n>=4?'ok':n>=3?'mid':'ko';
 const fmt1=n=>n.toFixed(1).replace('.',',');
 function barres(vals,labels,opt){opt=opt||{};const W_=320,H_=opt.h||100,n=vals.length,mx=Math.max(1,...vals),bw=W_/n;
  return `<svg class="pg" viewBox="0 0 ${W_} ${H_+16}" role="img" aria-label="${esc(opt.aria||'Graphique')}">${vals.map((v,i)=>{const h=v?Math.max(3,v/mx*(H_-14)):0;return (v?`<rect x="${(i*bw+2).toFixed(1)}" y="${(H_-h).toFixed(1)}" width="${(bw-4).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${opt.col?opt.col(i,v):'var(--accent)'}"/><text x="${(i*bw+bw/2).toFixed(1)}" y="${(H_-h-3).toFixed(1)}" text-anchor="middle" font-size="9" fill="var(--ink2)">${v}</text>`:`<rect x="${(i*bw+2).toFixed(1)}" y="${H_-3}" width="${(bw-4).toFixed(1)}" height="3" rx="1.5" fill="var(--line)"/>`)+(labels[i]?`<text x="${(i*bw+bw/2).toFixed(1)}" y="${H_+12}" text-anchor="middle" font-size="9" fill="var(--ink3)">${labels[i]}</text>`:'')}).join('')}</svg>`}
-function histogramme(){const g=S.goal||20;const days=[...Array(21)].map((_,i)=>{const d=isoLocal(new Date(Date.now()-(20-i)*864e5));const v=S.hist[d];return{d,n:typeof v==='number'?v:0,gel:v==='gel'}});
+function histogramme(){const g=S.goal||MISSION;const days=[...Array(21)].map((_,i)=>{const d=isoLocal(new Date(Date.now()-(20-i)*864e5));const v=S.hist[d];return{d,n:typeof v==='number'?v:0,gel:v==='gel'}});
  const tot=days.reduce((a,x)=>a+x.n,0),actifs=days.filter(x=>x.n).length;
  return `<div class="card"><div class="eyebrow">Trois dernières semaines · ${pl(tot,'réponse')} · ${pl(actifs,'jour actif','jours actifs')}</div>${barres(days.map(x=>x.n),days.map((x,i)=>i%7===6?x.d.slice(8)+'.'+x.d.slice(5,7):''),{h:90,aria:'Réponses par jour sur 21 jours',col:(i,v)=>days[i].gel?'#7CC4FF':v>=g?'var(--ok)':'var(--accent)'})}<div class="pax"><span>il y a 3 semaines</span><span>objectif ${g} par jour</span><span>aujourd'hui</span></div></div>`}
 function statistiques(){const t=tN(),all=TOUS(),E=compteEtats(all),N=all.length;
@@ -2579,7 +2583,7 @@ function profil(){const r=rank(),all=TOUS(),E=compteEtats(all),vus=all.length-E.
  <div class="lecture tip" style="margin-top:10px">Aperçu : le <b>conducteur PEN</b> réunit le neutre et la protection. On ne le coupe jamais seul.</div>
  <button class="btn ghost sm" id="lreset">Revenir au réglage confortable</button></div>
  <div class="card"><div class="eyebrow">Rythme</div>
- <div class="row"><span>Objectif quotidien<br><small style="color:var(--ink2);font-size:13px">Réponses pour ouvrir le coffre du jour. Ne limite pas la file.</small></span><div class="seg">${[10,20,30].map(g=>`<button class="${(S.goal||20)===g?'on':''}" data-goal="${g}">${g}</button>`).join('')}</div></div>
+ <div class="row"><span>Objectif quotidien<br><small style="color:var(--ink2);font-size:13px">Réponses pour ouvrir le coffre du jour. Ne limite pas la file.</small></span><div class="seg">${[10,20,30].map(g=>`<button class="${(S.goal||MISSION)===g?'on':''}" data-goal="${g}">${g}</button>`).join('')}</div></div>
  <div class="row"><span>Nouvelles cartes par jour</span><div class="seg">${[10,20,25].map(g=>`<button class="${(S.nq||NQ_DEF)===g?'on':''}" data-nq="${g}">${g}</button>`).join('')}</div></div>
  <div class="row"><span>Révisions par jour<br><small style="color:var(--ink2);font-size:13px">Cartes déjà vues, fragiles comprises. Le surplus attend le lendemain.</small></span><div class="seg">${[20,35,50].map(g=>`<button class="${(S.rq||RQ_DEF)===g?'on':''}" data-rq="${g}">${g}</button>`).join('')}</div></div>
  <label class="row"><span>Études de cas rédigées<br><small style="color:var(--ink2);font-size:13px">Chronométrées, notées sur 10 par grille. D'autres viendront après le cours AE11. Le dimanche, elles passent en tête.</small></span><input type="checkbox" id="cas" ${S.cas?'checked':''}></label>
@@ -2639,7 +2643,7 @@ function brancherSauv(){app.querySelectorAll('[data-sauv]').forEach(b=>b.onclick
 
 
 /* ===================== DÉMARRAGE ===================== */
-charger();if(!S.reg||S.reg<2){S.nq=NQ_DEF;S.reg=2}contrastes();reecrites();appliquerLecture();newDay();demanderCloud();
+charger();if(!S.reg||S.reg<3){S.nq=NQ_DEF;S.rq=RQ_DEF;S.goal=MISSION;S.reg=3}contrastes();reecrites();appliquerLecture();newDay();demanderCloud();
 /* L'état iCloud poussé par l'app avant que le moteur existe est rejoué ici. */
 if(window.__cloudEnAttente){const t=window.__cloudEnAttente;window.__cloudEnAttente=null;window.recevoirCloud(t)}
 bienvenue();go('auj');pushRappels();
@@ -2647,7 +2651,7 @@ if(MIGRATION)toast(ic('check')+'Progression migrée : '+MIGRATION.apres+' cartes
 if('serviceWorker' in navigator&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.MOTEUR_OK=true;
 </script>
-<script src="entrainement.js?v=bq5-v67"></script>
-<script src="acces.js?v=bq5-v67"></script>
+<script src="entrainement.js?v=bq5-v69"></script>
+<script src="acces.js?v=bq5-v69"></script>
 </body>
 </html>
