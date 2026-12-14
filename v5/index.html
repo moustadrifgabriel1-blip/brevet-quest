@@ -210,6 +210,7 @@ body:before{content:"";position:fixed;top:0;left:0;right:0;height:var(--sat);bac
 .quest .e{width:36px;height:36px;border-radius:11px;background:var(--tint);color:var(--accent);display:flex;align-items:center;justify-content:center}.quest .e .ic{width:20px;height:20px}
 .quest .t{font-size:15px;font-weight:600}.quest .bar{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}.quest .bar i{display:block;height:100%;background:var(--accent);transition:width .5s}.quest.done .bar i{background:var(--ok)}.quest.done .t{color:var(--ink2);text-decoration:line-through}.quest.done .e{background:var(--okbg);color:var(--ok)}
 .quest .r{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:600;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}.quest .r .ic{width:14px;height:14px;color:var(--gold)}.quest.done .r{color:var(--ok)}
+.sdots{display:flex;gap:6px;margin-bottom:4px}.sdots i{flex:1;height:6px;border-radius:3px;background:var(--line)}.sdots i.ok{background:var(--ok)}.sdots i.now{background:var(--accent)}
 .risk{display:flex;gap:10px;align-items:flex-start;background:var(--goldbg);border-radius:14px;padding:12px 14px;margin:10px 0;font-size:15px;line-height:1.45}.risk>.ic{flex:none;width:20px;height:20px;color:var(--fire);margin-top:1px}
 .obj{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px;color:var(--ink2);margin:10px 0 4px;text-align:left}.obj .bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden}.obj .bar i{display:block;height:100%;background:var(--accent);transition:width .8s}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px;padding:11px 0;border-bottom:1px solid var(--line)}.row:last-of-type{border-bottom:0}
@@ -712,7 +713,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 /* Tout ce qui suit la réponse est écrit tout de suite. Avant, journée, historique, série, XP,
    pièces et quêtes ne vivaient qu'en mémoire : ils n'étaient enregistrés que si noter() passait
    juste après. Une révision libre, une note lue ou un lien suivi les perdaient au rechargement. */
-function repondu(ok,q){newDay();S.day.n++;if(ok)S.day.ok++;const t=today();S.hist[t]=(typeof S.hist[t]==='number'?S.hist[t]:0)+1;touchStreak();questAdd('ans');if(ok){questAdd('ok');if(q&&q.t==='num')questAdd('num')}
+function repondu(ok,q){newDay();S.day.n++;if(ok)S.day.ok++;const t=today();S.hist[t]=(typeof S.hist[t]==='number'?S.hist[t]:0)+1;touchStreak();saisonTick();questAdd('ans');if(ok){questAdd('ok');if(q&&q.t==='num')questAdd('num')}
  if(!S.day.goal&&S.day.n>=(S.goal||MISSION)){S.day.goal=true;coffre()}
  save()}
 function coffre(){celebrate({e:'gift',h:'Objectif du jour atteint !',p:(S.goal||MISSION)+' réponses aujourd\'hui. Un coffre t\'attend.',btn:'Ouvrir le coffre',sound:'win',conf:false,then:d=>{const r=Math.random();let e,h;if(r<.15&&(S.freeze||0)<2){S.freeze=(S.freeze||0)+1;e='snow';h='Un gel de série !'}else{const c=r<.7?10+Math.floor(Math.random()*21):40+Math.floor(Math.random()*21);S.coins+=c;e='coin';h='+'+c+' pièces !'}save();SFX.chest();hap('big');confetti(90);
@@ -1083,8 +1084,10 @@ const neuvesChap=li=>L[li].b.flatMap(b=>KBYNOTE[b.id]||[]).concat(L[li].b.flatMa
    est la plus en retard sur son poids (un chapitre partagé compte pour chacune). Trois chapitres au plus
    par jour, entrelacés ; à égalité, un chapitre commencé passe avant, puis l'ordre du cours. */
 const MAXCH=3;
-function nouvelles(n){const o=[];if(n<=0)return o;const cand=[];
- for(let li=1;li<=NCH;li++){const l=neuvesChap(li);if(l.length)cand.push({li,l,p:0,vu:chapVu(li)?1:0})}
+/* Saison : la moitié des nouvelles vient du thème, l'autre moitié du tirage équilibré entre épreuves. */
+function nouvelles(n){const s=!window.SANS_SAISON&&saison();if(!s||!s.l||n<2)return nouvelles0(n);const a=nouvelles0(Math.ceil(n/2),s.l);return a.concat(nouvelles0(n-a.length,null,a))}
+function nouvelles0(n,seul,deja){const o=[];if(n<=0)return o;const cand=[];
+ for(let li=1;li<=NCH;li++){if(seul&&!seul.includes(li))continue;let l=neuvesChap(li);if(deja)l=l.filter(id=>!deja.includes(id));if(l.length)cand.push({li,l,p:0,vu:chapVu(li)?1:0})}
  cand.sort((a,b)=>(b.vu-a.vu)||(a.li-b.li));
  /* le retard de chaque épreuve se mesure sur toutes les cartes déjà vues, pas sur la seule journée :
     sinon l'épreuve 1 gagnait chaque matin et l'épreuve 2 n'arrivait jamais */
@@ -1136,31 +1139,63 @@ function greet(){const h=new Date().getHours(),s=streakNow(),n=todayN(),g=S.goal
  return {hi,line}}
 function risque(){const s=S.streak.n,t=today();if(!s||S.streak.last===t)return '';const now=streakNow();
  if(!now)return `<div class="risk">${ic('flame')}<div><b>Ta série de ${pl(s,'jour')} s'est éteinte.</b> Une seule réponse aujourd'hui, et une nouvelle démarre.</div></div>`;
- if(new Date().getHours()<17)return '';return `<div class="risk">${ic('flame')}<div><b>Ta série de ${pl(now,'jour')} expire à minuit.</b> Cinq cartes suffisent à la garder en vie.${S.freeze?' Tu as '+pl(S.freeze,'gel')+' en réserve.':''}</div></div>`}
+ if(new Date().getHours()<17)return '';return `<div class="risk">${ic('flame')}<div><b>Ta série de ${pl(now,'jour')} expire à minuit.</b> Trois cartes suffisent à la garder en vie.${S.freeze?' Tu as '+pl(S.freeze,'gel')+' en réserve.':''}</div></div>`}
 function anneau(){const n=todayN(),g=S.goal||MISSION,p=Math.min(1,n/g),R=36,C=2*Math.PI*R,s=streakNow();
  return `<div class="today"><div class="ring${p>=1?' done':''}"><svg width="84" height="84" viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="${R}"/><circle class="fg" cx="42" cy="42" r="${R}" stroke-dasharray="${C}" style="stroke-dashoffset:${C}" data-to="${C*(1-p)}"/></svg><div class="c">${p>=1?ic('check'):'<span class="v">'+n+'<small>/'+g+'</small></span>'}</div></div><div><div class="eyebrow" style="margin:0">Objectif du jour · série de ${pl(s,'jour')}${(S.streak.best||0)>1?' · record '+S.streak.best:''}</div>${semaine()}</div></div>`}
-const estDimanche=()=>new Date().getDay()===0;
+/* Saisons (14 déc. 2026) : 7 fois 2 semaines jusqu'à l'examen. Du neuf à date fixe, un thème et un défi par saison.
+   Un jour compte dès 3 réponses, 10 jours sur 14 suffisent : on peut rater 4 jours sans rien perdre. */
+const SAISONS=[{t:'Préparer le chantier',c:['AA03','AA04','AA06'],d:['m-sc','mic','un scénario d\'oral']},
+ {t:'Conduire et former',c:['AA01','AA02'],d:['m-sc','mic','un scénario d\'oral']},
+ {t:'Sécurité',c:['AA05','AE02'],d:['m-clx','book','classeur, trouve vite']},
+ {t:'Techniques de mesure',c:['AE07'],d:['m-lab','flask','un labo de mesure']},
+ {t:'Maintenance',c:['AA07','AA08','AE10'],d:['m-fr','mic','réciter une note']},
+ {t:'Réseaux et protection',c:['AE13','AE09','AE12','AE03'],d:['m-clx','book','classeur, trouve vite']},
+ {t:'Sprint final',c:null,d:['m-mix','dice','un examen blanc de 15 questions']}];
+const SAIS_J=10,JOUR_MIN=3;
+const jourJoue=d=>typeof S.hist[d]==='number'&&S.hist[d]>=JOUR_MIN;
+function saison(){const deb0=dayN(EXAMEN)-98,t=dayN(today()),i=Math.floor((t-deb0)/14);if(i<0||i>6)return null;
+ const deb=deb0+14*i;let n=0;for(let k=deb;k<=t;k++)if(jourJoue(new Date(k*864e5).toISOString().slice(0,10)))n++;
+ const x=SAISONS[i];return{i,t:x.t,d:x.d,n,reste:deb+14-t,l:x.c?COURS.filter(c=>x.c.includes(c.id)).flatMap(c=>c.l):null}}
+function saisonTick(){const s=saison();if(!s)return;S.sais=S.sais||{};if(s.n>=SAIS_J&&!S.sais[s.i]){S.sais[s.i]=1;S.coins+=100;if((S.freeze||0)<2)S.freeze=(S.freeze||0)+1;
+ celebrate({e:'trophy',h:'Saison '+(s.i+1)+' réussie !',p:SAIS_J+' jours joués sur « '+s.t+' ». +100 pièces et un gel de série.',sound:'chest'})}}
+function saisonHtml(){const s=saison();if(!s)return '';S.sais=S.sais||{};const ok=S.sais[s.i];
+ if(S.saisVue!==s.i){S.saisVue=s.i;save();toast(ic('star')+'Saison '+(s.i+1)+' : '+s.t)}
+ return `<div class="card" style="padding:12px 16px"><div class="eyebrow">Saison ${s.i+1} sur 7 · encore ${pl(s.reste,'jour')}</div><div style="font-size:17px;font-weight:700;margin:2px 0 8px">${s.t}</div>
+ <div class="sdots">${SAISONS.map((_,k)=>`<i class="${S.sais[k]?'ok':k===s.i?'now':''}"></i>`).join('')}</div>
+ <div class="quest" style="border:0;padding:6px 0 2px;min-height:0;grid-template-columns:1fr"><div><div class="bar" style="height:6px"><i style="width:${Math.min(100,s.n/SAIS_J*100)}%"></i></div><div style="font-size:13.5px;color:var(--ink2);margin-top:6px">${ok?'Saison réussie. Le reste est du bonus.':pl(s.n,'jour joué','jours joués')+' sur '+SAIS_J+' · '+JOUR_MIN+' cartes suffisent pour compter un jour'}</div></div></div>
+ <button class="btn sm ghost" id="${s.d[0]}" style="margin-top:8px">${ic(s.d[1])}Défi de la saison : ${s.d[2]}</button> <button class="btn sm ghost" id="m-bilan" style="margin-top:8px">Partager ma semaine</button></div>`}
+/* Quiz du samedi : les cartes de la semaine à poser à voix haute aux camarades. Révision libre, sans effet sur le calendrier. */
+function quizSamedi(){const s=saison(),vues=Object.keys(S.sr).filter(id=>enJeu(id)&&ITEM[id]),th=s&&s.l?vues.filter(id=>s.l.includes(ITEM[id].li)):[];
+ const l=shuffle(th.length>=5?th:vues).sort((a,b)=>(etat(S.sr[b])==='frag')-(etat(S.sr[a])==='frag')).slice(0,8);
+ if(!l.length){toast('Fais d\'abord une mission : le quiz se remplit avec tes cartes');return}reviser(l,{titre:'Quiz du samedi',libre:true})}
+/* Bilan de la semaine : une image à montrer ou à envoyer. C'est Gab qui choisit à qui. */
+function bilanSemaine(){const dow=(new Date().getDay()+6)%7,js=[...Array(7)].map((_,i)=>isoLocal(new Date(Date.now()-(dow-i)*864e5))),nj=js.filter(jourJoue).length,nc=js.reduce((a,d)=>a+(typeof S.hist[d]==='number'?S.hist[d]:0),0),s=saison(),j=jx();
+ const lignes=[nj+' jours sur 7 · '+pl(nc,'carte'),'Série de '+pl(streakNow(),'jour')+(s?' · saison '+(s.i+1)+' sur 7':''),'J-'+Math.max(0,j)+' avant l\'examen'],texte='Brevet Quest, ma semaine\n'+lignes.join('\n');
+ const fin=()=>{if(navigator.clipboard)navigator.clipboard.writeText(texte).then(()=>toast(ic('check')+'Bilan copié, colle-le où tu veux'),()=>toast(texte));else toast(texte)};
+ try{const c=document.createElement('canvas');c.width=c.height=1080;const g=c.getContext('2d');g.fillStyle='#0b1f4d';g.fillRect(0,0,1080,1080);g.fillStyle='#fff';g.textAlign='center';
+  g.font='600 54px -apple-system,system-ui,sans-serif';g.fillText('Brevet Quest · ma semaine',540,170);g.font='800 230px -apple-system,system-ui,sans-serif';g.fillText(nj+'/7',540,470);
+  js.forEach((d,i)=>{g.beginPath();g.arc(180+i*120,610,40,0,7);g.fillStyle=jourJoue(d)?'#ffb020':'rgba(255,255,255,.18)';g.fill()});
+  g.fillStyle='#fff';g.font='500 50px -apple-system,system-ui,sans-serif';lignes.forEach((t,i)=>g.fillText(t,540,780+i*82));
+  c.toBlob(b=>{const f=b&&typeof File==='function'?new File([b],'ma-semaine.png',{type:'image/png'}):null;
+   if(f&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:texte}).catch(()=>{});
+   else if(navigator.share)navigator.share({text:texte}).catch(()=>{});else fin()},'image/png')}catch(e){fin()}}
 /* Un seul bouton dit quoi faire maintenant : le retard d'abord, puis le dû, puis du nouveau, puis réciter. */
 function nextAction(){const f=fileDuJour(),fr=frDue().length,nx=nextChapter(),tot=f.retard.length+f.auj.length;
- if(S.cas&&estDimanche()&&casDue().length)return{id:'m-cas',e:'doc',t:'Étude de cas du dimanche',s:'Sur papier, comme à l\'épreuve 1, puis le corrigé'};
  if(tot||f.nv.length){const n=mission().length;return{id:'m-go',e:'bolt',t:todayN()>=MISSION?'Mission bonus':'Mission du jour',s:pl(n,'carte')+' · environ '+Math.max(1,Math.ceil(n/3.5))+' min'}}
  if(fr)return{id:'m-fr',e:'mic',t:'Réciter une note',s:'Rappel libre à voix haute, puis auto évaluation'};
  return{id:'m-mix',e:'dice',t:'Examen blanc',s:'15 questions mélangées, tous chapitres vus'}}
 function aujourdhui(){newDay();const g=greet(),f=fileDuJour(),a=nextAction(),j=jx(),done=S.day.goal;
- const alts=[];if(S.cas&&estDimanche()&&a.id!=='m-cas'&&casDue().length)alts.push(['m-cas','doc','Étude de cas']);
- EPR.forEach((e,i)=>alts.push(['m-ep'+i,'dice','Examen blanc '+(i+1)]));
- alts.push(['m-sc','mic','Oral']);alts.push(['m-lab','flask','Labos']);
- if(S.cas&&!(estDimanche())&&casDue().length)alts.push(['m-cas','doc','Étude de cas']);
- if(a.id!=='m-fr'&&frDue().length)alts.push(['m-fr','mic','Réciter']);
  app.innerHTML=hud()+`<div class="hero" style="margin:4px 0 10px"><div class="jx">J${j>=0?'-':'+'}${Math.abs(j)}<small>${j>0?'avant l\'examen':j===0?'jour de l\'examen':'après l\'examen'}</small></div><h1 style="font-size:22px;margin-top:10px">${g.hi}</h1><p>${g.line}</p></div>`
  +risque()+anneau()
 
  +`<button class="cta${done?' done':''}" id="${a.id}"><div><div class="s">${done?'Objectif atteint · en bonus':'À faire maintenant'}</div><div class="t">${a.t}</div><div class="s">${a.s}</div></div><div class="e">${done?ic('check'):ic(a.e)}</div></button>`
+ +(todayN()<JOUR_MIN&&a.id==='m-go'?`<button class="btn sm ghost" id="m-3" style="width:100%;margin:0 0 8px">Jour sans ? ${JOUR_MIN} cartes, moins d'une minute</button>`:'')
+ +([5,6].includes(new Date().getDay())?`<button class="btn sm ghost" id="m-sam" style="width:100%;margin:0 0 8px">${ic('user')}Quiz du samedi · 8 cartes à poser aux camarades</button>`:'')
  +repriseHtml()+sortiesHtml()
- +quetes();
+ +saisonHtml()+quetes();
  const b=(id,fn)=>app.querySelectorAll('#'+id).forEach(e=>e.onclick=fn);
  b('m-r10',()=>reviser(rt10(),{titre:'Reprise à 10 minutes',libre:true,rt:'p10'}));b('m-soir',()=>reviser(rtSoir(),{titre:'Avant de dormir',libre:true,rt:'soir'}));
- b('m-sorties',voirSorties);b('m-go',()=>lancerFile());b('m-fr',()=>recite(frDue().slice(0,5)));b('m-mix',()=>examenBlanc(-1));b('m-sc',()=>scenario());b('m-cas',()=>etudeCas());b('m-lab',()=>labos());
+ b('m-sorties',voirSorties);b('m-go',()=>lancerFile());b('m-3',()=>reviser(mission().slice(0,JOUR_MIN),{titre:'Jour sans'}));b('m-sam',quizSamedi);b('m-bilan',bilanSemaine);b('m-clx',classeurEx);b('m-fr',()=>recite(frDue().slice(0,5)));b('m-mix',()=>examenBlanc(-1));b('m-sc',()=>scenario());b('m-cas',()=>etudeCas());b('m-lab',()=>labos());
  EPR.forEach((e,i)=>b('m-ep'+i,()=>examenBlanc(i)));
  requestAnimationFrame(()=>requestAnimationFrame(()=>{const fg=$('.ring .fg');if(fg)fg.style.strokeDashoffset=fg.dataset.to}));flushCele()}
 /* Reprises des cartes ratées du jour : à 10 minutes dès qu'elles sont mûres, puis le soir (mise en avant dès 20 h). */
@@ -1660,9 +1695,9 @@ function reviserHub(){const f=fileDuJour(),fr=frDue(),frag=Object.keys(S.sr).fil
  ${fr.length?`<div style="height:8px"></div><button class="btn wide ghost" id="rec">${ic('mic')}Rappel libre · réciter ${pl(Math.min(fr.length,5),'note')}</button>`:''}
  <details class="card fold" style="margin-top:14px"><summary>Examens blancs</summary><p style="color:var(--ink2);font-size:14.5px;margin:6px 0 10px">Au format de l'épreuve, chronométrés, chapitres mélangés. La note sur 6 est gardée dans les statistiques.</p>${EPR.map((e,i)=>{const st=eprStat(i),f=FMT[i];return `<button class="lrow" data-epr="${i}"><div><b>${e.n}</b> · ${esc(e.t)} · ${e.p}<small>${f.n} questions en ${f.m} min${f.s?' · '+f.s:''} · ${st.seen} % vu · ${st.mast} % ancré</small></div>${ic('chevR')}</button>`}).join('')}
  <button class="lrow" id="mix"><div><b>Tout mélangé</b><small>15 questions tirées de tout ce que tu as déjà vu</small></div>${ic('chevR')}</button></details>
- <details class="card fold"><summary>Oral, classeur, labos</summary><button class="lrow" id="go-sc"><div><b>Scénarios d'oral · épreuve 2</b><small>${scDue(2).length} à faire sur ${ORAL.filter(x=>x.ep===2).length} · grille sur 8</small></div>${ic('chevR')}</button><button class="lrow" id="go-sc3"><div><b>Scénarios d'oral · épreuve 3</b><small>${scDue(3).length} à faire sur ${ORAL.filter(x=>x.ep===3).length} · grille sur 8</small></div>${ic('chevR')}</button><button class="lrow" id="go-clx"><div><b>Classeur : trouve-le vite</b><small>${clxDus().length} à faire sur ${(ENTR_.CLASSEUR||[]).length} · lois, formules, pages · chronométré</small></div>${ic('chevR')}</button><button class="lrow" id="go-lab"><div><b>Laboratoires</b><small>${NL.filter(b=>b.lab).length} labos à curseurs dans les notes</small></div>${ic('chevR')}</button>${S.cas?`<button class="lrow" id="go-cas"><div><b>Études de cas</b><small>Épreuve 1 · ${casDue().length} à faire sur ${CAS.length}</small></div>${ic('chevR')}</button>`:''}</details>`;
+ <details class="card fold"><summary>Oral, classeur, labos</summary><button class="lrow" id="go-sam"><div><b>Quiz du samedi</b><small>8 de tes cartes à poser à voix haute aux camarades</small></div>${ic('chevR')}</button><button class="lrow" id="go-sc"><div><b>Scénarios d'oral · épreuve 2</b><small>${scDue(2).length} à faire sur ${ORAL.filter(x=>x.ep===2).length} · grille sur 8</small></div>${ic('chevR')}</button><button class="lrow" id="go-sc3"><div><b>Scénarios d'oral · épreuve 3</b><small>${scDue(3).length} à faire sur ${ORAL.filter(x=>x.ep===3).length} · grille sur 8</small></div>${ic('chevR')}</button><button class="lrow" id="go-clx"><div><b>Classeur : trouve-le vite</b><small>${clxDus().length} à faire sur ${(ENTR_.CLASSEUR||[]).length} · lois, formules, pages · chronométré</small></div>${ic('chevR')}</button><button class="lrow" id="go-lab"><div><b>Laboratoires</b><small>${NL.filter(b=>b.lab).length} labos à curseurs dans les notes</small></div>${ic('chevR')}</button>${S.cas?`<button class="lrow" id="go-cas"><div><b>Études de cas</b><small>Épreuve 1 · ${casDue().length} à faire sur ${CAS.length}</small></div>${ic('chevR')}</button>`:''}</details>`;
  const b=(s,fn)=>{const e=$(s);if(e)e.onclick=fn};
- b('#go',lancerFile);b('#frag',()=>reviser(shuffle(frag).slice(0,15),{titre:'Points fragiles'}));b('#rec',()=>recite(frDue().slice(0,5)));b('#mix',()=>examenBlanc(-1));b('#go-sc',()=>scenario(null,2));b('#go-sc3',()=>scenario(null,3));b('#go-clx',classeurEx);b('#go-lab',labos);b('#go-cas',()=>etudeCas());
+ b('#go',lancerFile);b('#go-sam',quizSamedi);b('#frag',()=>reviser(shuffle(frag).slice(0,15),{titre:'Points fragiles'}));b('#rec',()=>recite(frDue().slice(0,5)));b('#mix',()=>examenBlanc(-1));b('#go-sc',()=>scenario(null,2));b('#go-sc3',()=>scenario(null,3));b('#go-clx',classeurEx);b('#go-lab',labos);b('#go-cas',()=>etudeCas());
  app.querySelectorAll('[data-epr]').forEach(x=>x.onclick=()=>examenBlanc(+x.dataset.epr));flushCele()}
 
 /* ===================== RAPPEL LIBRE ===================== */
@@ -2570,7 +2605,7 @@ function profil(){const r=rank(),all=TOUS(),E=compteEtats(all),vus=all.length-E.
  <li><b>Réviser.</b> Examens blancs au format réel et chronométrés, scénarios d'oral, études de cas, labos.</li>
  <li><b>Statistiques.</b> Ta note estimée par épreuve, la réussite par chapitre, et les cartes qui résistent (les sangsues) à relire plutôt qu'à marteler.</li>
  <li><b>Une erreur, une idée ?</b> Bouton Commenter sur chaque carte retournée, ou la carte Commentaires plus bas : ça part par mail à Gab.</li></ol>
- <p style="color:var(--ink2);font-size:14px;margin:10px 0 0">Le plus important : un peu chaque jour vaut mieux qu'une grosse séance le dimanche.</p></details>`;
+ <p style="color:var(--ink2);font-size:14px;margin:10px 0 0">Le plus important : un peu chaque jour vaut mieux qu'une grosse séance. Trois cartes suffisent à compter un jour.</p></details>`;
  app.innerHTML=hud()+tuto+`<div class="hero"><h1>${r.name}</h1><p>${S.xp} XP · série de ${pl(streakNow(),'jour')} · record ${S.streak.best||streakNow()}${r.nx?' · '+(r.nx[0]-S.xp)+' XP avant '+r.nx[1]:''}</p><div class="ebar" style="margin-top:10px"><i style="width:${r.pct}%"></i></div></div>
  <div class="grid2"><div class="stat"><small>Cartes vues</small><span>${vus} / ${all.length}</span></div><div class="stat"><small>Ancrées</small><span style="color:var(--ok)">${E.anc}</span></div><div class="stat"><small>Pièces</small><span>${ic('coin')}${S.coins}</span></div><div class="stat"><small>Gels de série</small><span>${ic('snow')}${S.freeze||0} / 2</span></div></div>
  <details class="card fold" id="pf-lect"><summary>Confort de lecture</summary>
@@ -2588,7 +2623,7 @@ function profil(){const r=rank(),all=TOUS(),E=compteEtats(all),vus=all.length-E.
  <div class="row"><span>Objectif quotidien<br><small style="color:var(--ink2);font-size:13px">Réponses pour ouvrir le coffre du jour. Ne limite pas la file.</small></span><div class="seg">${[10,20,30].map(g=>`<button class="${(S.goal||MISSION)===g?'on':''}" data-goal="${g}">${g}</button>`).join('')}</div></div>
  <div class="row"><span>Nouvelles cartes par jour</span><div class="seg">${[10,20,25].map(g=>`<button class="${(S.nq||NQ_DEF)===g?'on':''}" data-nq="${g}">${g}</button>`).join('')}</div></div>
  <div class="row"><span>Révisions par jour<br><small style="color:var(--ink2);font-size:13px">Cartes déjà vues, fragiles comprises. Le surplus attend le lendemain.</small></span><div class="seg">${[20,35,50].map(g=>`<button class="${(S.rq||RQ_DEF)===g?'on':''}" data-rq="${g}">${g}</button>`).join('')}</div></div>
- <label class="row"><span>Études de cas rédigées<br><small style="color:var(--ink2);font-size:13px">Chronométrées, notées sur 10 par grille. D'autres viendront après le cours AE11. Le dimanche, elles passent en tête.</small></span><input type="checkbox" id="cas" ${S.cas?'checked':''}></label>
+ <label class="row"><span>Études de cas rédigées<br><small style="color:var(--ink2);font-size:13px">Chronométrées, notées sur 10 par grille. D'autres viendront après le cours AE11.</small></span><input type="checkbox" id="cas" ${S.cas?'checked':''}></label>
  <label class="row"><span>Mon classeur est celui de Gab<br><small style="color:var(--ink2);font-size:13px">Après chaque recherche, affiche l'épreuve, le numéro et la page dans ce classeur. Laisse éteint si tu as ton propre classeur.</small></span><input type="checkbox" id="monclx" ${S.monClx?'checked':''}></label>
  <div class="row"><span>Gels de série · <b>${S.freeze||0}</b> / 2</span><button class="btn ghost sm" id="buyfrz" ${(S.freeze||0)>=2||S.coins<50?'disabled':''}>Acheter · 50 pièces</button></div></details>
  ${BRIDGE?`<div class="card"><div class="eyebrow">Rappel quotidien</div><p style="color:var(--ink2);font-size:14.5px;margin:0 0 10px">Une notification par jour, à l'heure choisie, tant qu'il reste des cartes à revoir.</p>
@@ -2653,7 +2688,7 @@ if(MIGRATION)toast(ic('check')+'Progression migrée : '+MIGRATION.apres+' cartes
 if('serviceWorker' in navigator&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.MOTEUR_OK=true;
 </script>
-<script src="entrainement.js?v=bq5-v71"></script>
-<script src="acces.js?v=bq5-v71"></script>
+<script src="entrainement.js?v=bq5-v72"></script>
+<script src="acces.js?v=bq5-v72"></script>
 </body>
 </html>
