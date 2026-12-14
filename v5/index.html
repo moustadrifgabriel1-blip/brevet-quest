@@ -1157,7 +1157,6 @@ function aujourdhui(){newDay();const g=greet(),f=fileDuJour(),a=nextAction(),j=j
 
  +`<button class="cta${done?' done':''}" id="${a.id}"><div><div class="s">${done?'Objectif atteint · en bonus':'À faire maintenant'}</div><div class="t">${a.t}</div><div class="s">${a.s}</div></div><div class="e">${done?ic('check'):ic(a.e)}</div></button>`
  +repriseHtml()+sortiesHtml()
- +`<div class="alts">${alts.map(x=>`<button class="btn ghost" id="${x[0]}">${ic(x[1])}${x[2]}</button>`).join('')}</div>`
  +quetes();
  const b=(id,fn)=>app.querySelectorAll('#'+id).forEach(e=>e.onclick=fn);
  b('m-r10',()=>reviser(rt10(),{titre:'Reprise à 10 minutes',libre:true,rt:'p10'}));b('m-soir',()=>reviser(rtSoir(),{titre:'Avant de dormir',libre:true,rt:'soir'}));
@@ -1659,10 +1658,9 @@ function reviserHub(){const f=fileDuJour(),fr=frDue(),frag=Object.keys(S.sr).fil
  ${tot?`<div style="height:12px"></div><button class="btn wide" id="go">${ic('review')}${todayN()>=MISSION?'Mission bonus':'Mission du jour'} · ${pl(mission().length,'carte')}, environ 3 min</button>${todayN()>=MISSION?`<div class="tip" style="margin-top:10px">Mission du jour faite. Tu peux t'arrêter là, le reste est du bonus.</div>`:''}`:`<div class="tip" style="margin-top:12px">Rien à réviser pour l'instant. Reviens demain, ou lance un examen blanc.</div>`}
  ${frag.length?`<div style="height:8px"></div><button class="btn wide ghost" id="frag">Travailler mes ${Math.min(frag.length,15)} points fragiles</button>`:''}
  ${fr.length?`<div style="height:8px"></div><button class="btn wide ghost" id="rec">${ic('mic')}Rappel libre · réciter ${pl(Math.min(fr.length,5),'note')}</button>`:''}
- <div class="card" style="margin-top:14px"><div class="eyebrow">Examens blancs par épreuve</div><p style="color:var(--ink2);font-size:14.5px;margin:6px 0 10px">Au format de l'épreuve, chronométrés, chapitres mélangés. La note sur 6 est gardée dans les statistiques.</p>${EPR.map((e,i)=>{const st=eprStat(i),f=FMT[i];return `<button class="lrow" data-epr="${i}"><div><b>${e.n}</b> · ${esc(e.t)} · ${e.p}<small>${f.n} questions en ${f.m} min${f.s?' · '+f.s:''} · ${st.seen} % vu · ${st.mast} % ancré</small></div>${ic('chevR')}</button>`}).join('')}
- <button class="lrow" id="mix"><div><b>Tout mélangé</b><small>15 questions tirées de tout ce que tu as déjà vu</small></div>${ic('chevR')}</button></div>
- <div class="card"><div class="eyebrow">Oral, labos${S.cas?', études de cas':''}</div><button class="lrow" id="go-sc"><div><b>Scénarios d'oral · épreuve 2</b><small>${scDue(2).length} à faire sur ${ORAL.filter(x=>x.ep===2).length} · grille sur 8</small></div>${ic('chevR')}</button><button class="lrow" id="go-sc3"><div><b>Scénarios d'oral · épreuve 3</b><small>${scDue(3).length} à faire sur ${ORAL.filter(x=>x.ep===3).length} · grille sur 8</small></div>${ic('chevR')}</button><button class="lrow" id="go-clx"><div><b>Classeur : trouve-le vite</b><small>${clxDus().length} à faire sur ${(ENTR_.CLASSEUR||[]).length} · lois, formules, pages · chronométré</small></div>${ic('chevR')}</button><button class="lrow" id="go-lab"><div><b>Laboratoires</b><small>${NL.filter(b=>b.lab).length} labos à curseurs dans les notes</small></div>${ic('chevR')}</button>${S.cas?`<button class="lrow" id="go-cas"><div><b>Études de cas</b><small>Épreuve 1 · ${casDue().length} à faire sur ${CAS.length}</small></div>${ic('chevR')}</button>`:''}</div>
- <div class="tip"><b>Pourquoi ça marche :</b> tester sa mémoire au lieu de relire, et espacer les rappels, sont les deux techniques les mieux validées (Dunlosky 2013, Roediger et Karpicke 2006). Mélanger les chapitres prépare mieux à l'examen qu'un chapitre à la fois.</div>`;
+ <details class="card fold" style="margin-top:14px"><summary>Examens blancs</summary><p style="color:var(--ink2);font-size:14.5px;margin:6px 0 10px">Au format de l'épreuve, chronométrés, chapitres mélangés. La note sur 6 est gardée dans les statistiques.</p>${EPR.map((e,i)=>{const st=eprStat(i),f=FMT[i];return `<button class="lrow" data-epr="${i}"><div><b>${e.n}</b> · ${esc(e.t)} · ${e.p}<small>${f.n} questions en ${f.m} min${f.s?' · '+f.s:''} · ${st.seen} % vu · ${st.mast} % ancré</small></div>${ic('chevR')}</button>`}).join('')}
+ <button class="lrow" id="mix"><div><b>Tout mélangé</b><small>15 questions tirées de tout ce que tu as déjà vu</small></div>${ic('chevR')}</button></details>
+ <details class="card fold"><summary>Oral, classeur, labos</summary><button class="lrow" id="go-sc"><div><b>Scénarios d'oral · épreuve 2</b><small>${scDue(2).length} à faire sur ${ORAL.filter(x=>x.ep===2).length} · grille sur 8</small></div>${ic('chevR')}</button><button class="lrow" id="go-sc3"><div><b>Scénarios d'oral · épreuve 3</b><small>${scDue(3).length} à faire sur ${ORAL.filter(x=>x.ep===3).length} · grille sur 8</small></div>${ic('chevR')}</button><button class="lrow" id="go-clx"><div><b>Classeur : trouve-le vite</b><small>${clxDus().length} à faire sur ${(ENTR_.CLASSEUR||[]).length} · lois, formules, pages · chronométré</small></div>${ic('chevR')}</button><button class="lrow" id="go-lab"><div><b>Laboratoires</b><small>${NL.filter(b=>b.lab).length} labos à curseurs dans les notes</small></div>${ic('chevR')}</button>${S.cas?`<button class="lrow" id="go-cas"><div><b>Études de cas</b><small>Épreuve 1 · ${casDue().length} à faire sur ${CAS.length}</small></div>${ic('chevR')}</button>`:''}</details>`;
  const b=(s,fn)=>{const e=$(s);if(e)e.onclick=fn};
  b('#go',lancerFile);b('#frag',()=>reviser(shuffle(frag).slice(0,15),{titre:'Points fragiles'}));b('#rec',()=>recite(frDue().slice(0,5)));b('#mix',()=>examenBlanc(-1));b('#go-sc',()=>scenario(null,2));b('#go-sc3',()=>scenario(null,3));b('#go-clx',classeurEx);b('#go-lab',labos);b('#go-cas',()=>etudeCas());
  app.querySelectorAll('[data-epr]').forEach(x=>x.onclick=()=>examenBlanc(+x.dataset.epr));flushCele()}
@@ -2560,11 +2558,12 @@ function recu(){const retour=TAB,dn=dernieresNotes(),manque=dn.filter(x=>!x).len
 /* ===================== PROFIL ===================== */
 const SOURCES=[['https://www.fedlex.admin.ch/eli/cc/1994/1233_1233_1233/fr','OLEI, ordonnance sur les lignes électriques (RS 734.31)'],['https://www.fedlex.admin.ch/eli/cc/1994/1199_1199_1199/fr','OICF, ordonnance sur le courant fort (RS 734.2)'],['https://www.fedlex.admin.ch/eli/cc/2001/380/fr','OIBT, ordonnance sur les installations à basse tension (RS 734.27)'],['https://www.fedlex.admin.ch/eli/cc/2007/418/fr','LApEl, loi sur l\'approvisionnement en électricité (RS 734.7)'],['https://www.fedlex.admin.ch/eli/cc/2008/222/fr','OApEl, ordonnance sur l\'approvisionnement en électricité (RS 734.71)'],['https://www.fedlex.admin.ch/eli/cc/1982/1676_1676_1676/fr','LAA, loi sur l\'assurance accidents (RS 832.20)'],['https://www.fedlex.admin.ch/eli/cc/1983/1968_1968_1968/fr','OPA, ordonnance sur la prévention des accidents (RS 832.30)'],['https://www.fedlex.admin.ch/eli/cc/2021/384/fr','OTConst, ordonnance sur les travaux de construction (RS 832.311.141)'],['https://www.esti.admin.ch/fr','ESTI, Inspection fédérale des installations à courant fort (directives 407, 244)'],['https://www.esti.admin.ch/fr/documentation/communications','ESTI, communication 2025 0501, conducteurs de terre des stations'],['https://www.electrosuisse.ch/fr/','Electrosuisse, guide SNG 483755:2023, mise à la terre'],['https://www.suva.ch/fr-ch','Suva, publications de prévention'],['https://www.ekas.ch/fr','CFST, directives 6508 et 6512'],['https://www.netzelektriker.ch/fr','AES, examen professionnel de spécialiste de réseau']];
 const CONFIDENTIALITE='https://moustadrifgabriel1-blip.github.io/brevet-quest/v5/confidentialite.html';
+const PFOUV={};
 function profil(){const r=rank(),all=TOUS(),E=compteEtats(all),vus=all.length-E.new,l=S.lect||DEF.lect;
  const seg=(k,vals,lab)=>`<div class="seg" role="group">${vals.map((v,i)=>`<button class="${l[k]===v?'on':''}" data-lk="${k}" data-lv="${v}" aria-pressed="${l[k]===v}">${lab?lab[i]:v}</button>`).join('')}</div>`;
  /* Mini tuto pour les camarades : ouvert tant qu'on débute (moins de 30 cartes vues), replié ensuite. */
  const tuto=`<details class="card fold" id="tuto"${vus<30?' open':''}><summary>Comment ça marche, en une minute</summary><ol style="margin:8px 0 0;padding-left:20px;font-size:15px;line-height:1.5;display:flex;flex-direction:column;gap:8px">
- <li><b>Aujourd'hui.</b> Un seul bouton : il lance les cartes du jour, tous chapitres mélangés. Dix à vingt minutes suffisent.</li>
+ <li><b>Aujourd'hui.</b> Un seul bouton : la mission du jour, 10 cartes, 3 minutes. Une par jour suffit, le reste est du bonus.</li>
  <li><b>Une carte.</b> La première fois, c'est un QCM ou une association pour découvrir. Ensuite, plus de choix à cocher : un texte à trous, puis la question seule. Tu réponds dans ta tête ou à voix haute, tu retournes la carte.</li>
  <li><b>Tu te notes.</b> À revoir, Difficile, Bien, Facile. Sois honnête : l'app ramène chaque carte juste avant que tu l'oublies. Dis ta réponse avant de retourner. Une carte ratée revient dans la séance, 10 minutes plus tard, puis le soir avant de dormir. Ratée ${SANG} jours différents, elle sort de la file : elle doit être réécrite.</li>
  <li><b>Cerveau.</b> Tous les résumés du cours, reliés entre eux. Chaque carte apprise allume sa note. Cherche un mot, suis les liens, écris tes propres notes.</li>
@@ -2574,23 +2573,24 @@ function profil(){const r=rank(),all=TOUS(),E=compteEtats(all),vus=all.length-E.
  <p style="color:var(--ink2);font-size:14px;margin:10px 0 0">Le plus important : un peu chaque jour vaut mieux qu'une grosse séance le dimanche.</p></details>`;
  app.innerHTML=hud()+tuto+`<div class="hero"><h1>${r.name}</h1><p>${S.xp} XP · série de ${pl(streakNow(),'jour')} · record ${S.streak.best||streakNow()}${r.nx?' · '+(r.nx[0]-S.xp)+' XP avant '+r.nx[1]:''}</p><div class="ebar" style="margin-top:10px"><i style="width:${r.pct}%"></i></div></div>
  <div class="grid2"><div class="stat"><small>Cartes vues</small><span>${vus} / ${all.length}</span></div><div class="stat"><small>Ancrées</small><span style="color:var(--ok)">${E.anc}</span></div><div class="stat"><small>Pièces</small><span>${ic('coin')}${S.coins}</span></div><div class="stat"><small>Gels de série</small><span>${ic('snow')}${S.freeze||0} / 2</span></div></div>
- <div class="card"><div class="eyebrow">Lecture</div>
+ <details class="card fold" id="pf-lect"><summary>Confort de lecture</summary>
  <div class="row"><span>Taille du texte</span>${seg('t',[17,19,21],['17','19','21'])}</div>
  <div class="row"><span>Interligne</span>${seg('lh',[1.5,1.7,1.9],['1,5','1,7','1,9'])}</div>
  <div class="row"><span>Largeur de ligne</span>${seg('w',[65,75,90],['65','75','90'])}</div>
  <div class="row"><span>Police</span>${seg('f',['sys','round','serif'],['Système','Arrondie','Serif'])}</div>
  <label class="row"><span>Contraste renforcé</span><input type="checkbox" id="hc" ${l.hc?'checked':''}></label>
  <div class="lecture tip" style="margin-top:10px">Aperçu : le <b>conducteur PEN</b> réunit le neutre et la protection. On ne le coupe jamais seul.</div>
- <button class="btn ghost sm" id="lreset">Revenir au réglage confortable</button></div>
- <div class="card"><div class="eyebrow">Rythme</div>
+ <button class="btn ghost sm" id="lreset">Revenir au réglage confortable</button></details>
+ <div class="card"><div class="eyebrow">Réglages</div>
+ <label class="row"><span>Sons</span><input type="checkbox" id="sfx" ${S.sfx?'checked':''}></label>
+ <label class="row"><span>Vibrations</span><input type="checkbox" id="hapt" ${S.hap?'checked':''}></label></div>
+ <details class="card fold" id="pf-av"><summary>Réglages avancés</summary>
  <div class="row"><span>Objectif quotidien<br><small style="color:var(--ink2);font-size:13px">Réponses pour ouvrir le coffre du jour. Ne limite pas la file.</small></span><div class="seg">${[10,20,30].map(g=>`<button class="${(S.goal||MISSION)===g?'on':''}" data-goal="${g}">${g}</button>`).join('')}</div></div>
  <div class="row"><span>Nouvelles cartes par jour</span><div class="seg">${[10,20,25].map(g=>`<button class="${(S.nq||NQ_DEF)===g?'on':''}" data-nq="${g}">${g}</button>`).join('')}</div></div>
  <div class="row"><span>Révisions par jour<br><small style="color:var(--ink2);font-size:13px">Cartes déjà vues, fragiles comprises. Le surplus attend le lendemain.</small></span><div class="seg">${[20,35,50].map(g=>`<button class="${(S.rq||RQ_DEF)===g?'on':''}" data-rq="${g}">${g}</button>`).join('')}</div></div>
  <label class="row"><span>Études de cas rédigées<br><small style="color:var(--ink2);font-size:13px">Chronométrées, notées sur 10 par grille. D'autres viendront après le cours AE11. Le dimanche, elles passent en tête.</small></span><input type="checkbox" id="cas" ${S.cas?'checked':''}></label>
  <label class="row"><span>Mon classeur est celui de Gab<br><small style="color:var(--ink2);font-size:13px">Après chaque recherche, affiche l'épreuve, le numéro et la page dans ce classeur. Laisse éteint si tu as ton propre classeur.</small></span><input type="checkbox" id="monclx" ${S.monClx?'checked':''}></label>
- <label class="row"><span>Sons</span><input type="checkbox" id="sfx" ${S.sfx?'checked':''}></label>
- <label class="row"><span>Vibrations</span><input type="checkbox" id="hapt" ${S.hap?'checked':''}></label>
- <div class="row"><span>Gels de série · <b>${S.freeze||0}</b> / 2</span><button class="btn ghost sm" id="buyfrz" ${(S.freeze||0)>=2||S.coins<50?'disabled':''}>Acheter · 50 pièces</button></div></div>
+ <div class="row"><span>Gels de série · <b>${S.freeze||0}</b> / 2</span><button class="btn ghost sm" id="buyfrz" ${(S.freeze||0)>=2||S.coins<50?'disabled':''}>Acheter · 50 pièces</button></div></details>
  ${BRIDGE?`<div class="card"><div class="eyebrow">Rappel quotidien</div><p style="color:var(--ink2);font-size:14.5px;margin:0 0 10px">Une notification par jour, à l'heure choisie, tant qu'il reste des cartes à revoir.</p>
  <label class="row"><span>Activer</span><input type="checkbox" id="non" ${S.notif.on?'checked':''}></label>
  <label class="row"><span>Heure</span><input type="time" id="nheure" class="field" style="width:auto;font-size:16px;padding:8px 12px" value="${String(S.notif.h).padStart(2,'0')}:${String(S.notif.m).padStart(2,'0')}"></label>
@@ -2606,6 +2606,8 @@ function profil(){const r=rank(),all=TOUS(),E=compteEtats(all),vus=all.length-E.
  $('#hc').onchange=e=>{S.lect=Object.assign({},DEF.lect,S.lect,{hc:e.target.checked});appliquerLecture();save()};
  $('#lreset').onclick=()=>{S.lect=Object.assign({},DEF.lect);appliquerLecture();maj()};
  app.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.goal;maj()});
+/* un réglage touché redessine la page : le repli ouvert le reste */
+ ['pf-lect','pf-av'].forEach(i=>{const d=document.getElementById(i);if(d){d.open=!!PFOUV[i];d.ontoggle=()=>{PFOUV[i]=d.open}}});
  app.querySelectorAll('[data-nq]').forEach(b=>b.onclick=()=>{S.nq=+b.dataset.nq;maj()});
  app.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{S.rq=+b.dataset.rq;maj()});
  $('#monclx').onchange=e=>{S.monClx=e.target.checked;save();toast(S.monClx?'Pages de ton classeur affichées':'Pages du classeur masquées')};
@@ -2651,7 +2653,7 @@ if(MIGRATION)toast(ic('check')+'Progression migrée : '+MIGRATION.apres+' cartes
 if('serviceWorker' in navigator&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.MOTEUR_OK=true;
 </script>
-<script src="entrainement.js?v=bq5-v69"></script>
-<script src="acces.js?v=bq5-v69"></script>
+<script src="entrainement.js?v=bq5-v70"></script>
+<script src="acces.js?v=bq5-v70"></script>
 </body>
 </html>
