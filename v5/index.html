@@ -1037,7 +1037,7 @@ const etat=r=>!r?'new':(r.f>=1&&r.n<3)?'frag':(r.s>=21)?'anc':'cours';
    Une note sans carte prend la moyenne des notes de son chapitre. */
 const LUM_ON=.3;
 function lumCarte(r,t){if(!r)return 0;const R=Math.max(0,Math.min(1,FSRS.retrievability(r,t)));return (.3+.7*Math.min(1,(r.s||0)/21))*Math.sqrt(R)}
-function lumieres(){const t=tN(),o={},ch={};NL.forEach(b=>{const cs=cartesNote(b.id);if(!cs.length)return;let v=0;cs.forEach(x=>v+=lumCarte(S.sr[x.id],t));o[b.id]=v/cs.length;(ch[b.li]=ch[b.li]||[]).push(o[b.id])});
+function lumieres(){const t=tN(),o={},ch={};NL.forEach(b=>{const cs=cartesNote(b.id);if(!cs.length)return;let v=0,mx=0;cs.forEach(x=>{const l=lumCarte(S.sr[x.id],t);v+=l;if(l>mx)mx=l});o[b.id]=Math.max(v/cs.length,Math.min(mx,LUM_ON));(ch[b.li]=ch[b.li]||[]).push(o[b.id])});
  NL.forEach(b=>{if(o[b.id]==null){const a=ch[b.li]||[];o[b.id]=a.length?a.reduce((x,y)=>x+y,0)/a.length:0}});return o}
 const allumees=lu=>NL.filter(b=>lu[b.id]>=LUM_ON).length;
 const ETAT={new:'nouvelle',cours:'en cours',anc:'ancrée',frag:'fragile'};
@@ -1115,7 +1115,7 @@ function appliquerLecture(){const l=S.lect||DEF.lect,r=document.documentElement;
 let TAB='auj';
 const TABS=[['auj','sun','Aujourd\'hui'],['rev','review','Réviser'],['cerv','brain','Cerveau'],['stat','chart','Statistiques'],['prof','user','Profil']];
 const ECRANS={auj:()=>aujourdhui(),rev:()=>reviserHub(),cerv:()=>cerveau(),stat:()=>statistiques(),prof:()=>profil()};
-function tabs(){const nd=dues().length;$('#tabs').innerHTML='<div class="brand">Brevet Quest</div>'+TABS.map(t=>`<button class="${TAB===t[0]?'on':''}" data-t="${t[0]}" aria-current="${TAB===t[0]?'page':'false'}"><b>${ic(t[1])}</b>${t[2]}${t[0]==='rev'&&nd?'<i class="dot" aria-label="cartes dues"></i>':''}</button>`).join('');
+function tabs(){$('#tabs').innerHTML='<div class="brand">Brevet Quest</div>'+TABS.map(t=>`<button class="${TAB===t[0]?'on':''}" data-t="${t[0]}" aria-current="${TAB===t[0]?'page':'false'}"><b>${ic(t[1])}</b>${t[2]}</button>`).join('');
  $('#tabs').querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>{if(b.dataset.t==='cerv'&&TAB==='cerv'&&!document.body.classList.contains('focus')&&typeof cvReset==='function')cvReset();go(b.dataset.t)})}
 /* Change d'onglet : ferme le panneau, quitte le mode plein écran, rend l'écran. */
 /* Chrono de la séance en cours, au plus un : voir reviser(). */
@@ -2079,7 +2079,7 @@ function monter3D(T,jeton){
  <div class="c3sug" id="c3sug" role="listbox" aria-label="Notes trouvées" hidden></div>
  <div class="c3leg" id="c3leg" hidden>${legende}</div>
  <div class="c3tools"><button class="c3g" id="c3pl" aria-label="Cerveau en pleine page" aria-pressed="false">${ic('plein')}</button><button class="c3g" id="c3zp" aria-label="Zoomer">${ic('plus')}</button><button class="c3g" id="c3zm" aria-label="Dézoomer">${ic('minus')}</button><button class="c3g" id="c3fit" aria-label="Recentrer sur tout le cerveau">${ic('target')}</button></div>
- <div class="c3hint c3g" id="c3hint">${NA?'Chaque carte apprise allume sa note.':'Tout est éteint. Chaque carte apprise allumera sa note.'} Touche une note pour voir ses liens. Un doigt tourne, deux doigts zooment.</div>
+ <div class="c3hint c3g" id="c3hint">Une carte apprise allume sa note. Touche une note pour l'ouvrir.</div>
  <aside class="c3fiche" id="c3fi" role="dialog" aria-label="Fiche de la note" hidden></aside>`;
  const offs=[],on=(el,ev,f,o)=>{el.addEventListener(ev,f,o);offs.push(()=>el.removeEventListener(ev,f,o))};
  let raf=0,R=null,ro=null,tIdle=0,tWheel=0;const mats=[],geos=[];
@@ -2105,10 +2105,10 @@ function monter3D(T,jeton){
  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=aS*uPR;vA=aA*mix(1.,fondu(-mv.z),uF);vC=aCol;gl_Position=projectionMatrix*mv;}`;
  const PTS_F=`varying vec3 vC;varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;float a=1.-smoothstep(.2,1.,r);gl_FragColor=vec4(vC,a*vA);}`;
  {let g=7;const r=()=>(g=(g*1664525+1013904223)>>>0)/4294967296;
-  const NS=520,sp=new Float32Array(NS*3),sc=new Float32Array(NS*3),ss=new Float32Array(NS),sa=new Float32Array(NS);
+  const NS=110,sp=new Float32Array(NS*3),sc=new Float32Array(NS*3),ss=new Float32Array(NS),sa=new Float32Array(NS);
   for(let i=0;i<NS;i++){const u=r()*2-1,f=r()*Math.PI*2,rr=18+r()*16,w=Math.sqrt(1-u*u);sp[i*3]=Math.cos(f)*w*rr;sp[i*3+1]=u*rr;sp[i*3+2]=Math.sin(f)*w*rr;const b=.75+r()*.25;sc[i*3]=b*.85;sc[i*3+1]=b*.9;sc[i*3+2]=b;ss[i]=.8+r()*1.3;sa[i]=.12+r()*.38*r()}
   const m=mat({uPR:{value:PR},uR:{value:4},uF:{value:0}},PTS_V,PTS_F),o=new T.Points(geo({position:[sp,3],aCol:[sc,3],aS:[ss,1],aA:[sa,1]}),m);o.frustumCulled=false;o.renderOrder=0;scene.add(o);
-  const ND=3400,dp=new Float32Array(ND*3),dc=new Float32Array(ND*3),ds=new Float32Array(ND),da=new Float32Array(ND);let c=0;
+  const ND=650,dp=new Float32Array(ND*3),dc=new Float32Array(ND*3),ds=new Float32Array(ND),da=new Float32Array(ND);let c=0;
   while(c<ND){const u=r()*2-1,f=r()*Math.PI*2,w=Math.sqrt(1-u*u),x=Math.cos(f)*w,y=u,z=Math.sin(f)*w,s=r()<.5?-1:1;
    /* bandes sinueuses : on ne garde que les points sur des « gyri » */
    const band=Math.sin(z*13+Math.sin(y*6+x*s*4)*1.6+y*5);if(Math.abs(band)<.45&&r()<.85)continue;if(y<-.75&&r()<.7)continue;
@@ -2127,10 +2127,10 @@ function monter3D(T,jeton){
 
  /* ---------- nœuds : Points avec halo additif, taille selon le degré, légère respiration ---------- */
  const nCol=new Float32Array(n*3),BSZ=new Float32Array(n),SC=new Float32Array(n),ST=new Float32Array(n),AC=new Float32Array(n),AT=new Float32Array(n),nPh=new Float32Array(n);
- /* éteinte : petite braise gris bleu à peine visible ; allumée : couleur du cours, pleine taille. LG est la
+ /* éteinte : point gris bleu bien visible (15 déc. 2026 : on doit voir ses notes, pas la poussière) ; allumée : couleur du cours, pleine taille. LG est la
     lumière affichée (elle part de la dernière visite et rejoint LUM pendant l'allumage). */
- const DIM=[.36,.4,.54],LG=RM?LUM.slice():LUM0.slice(),LA=new Float32Array(n),SZF=new Float32Array(n);
- const teinte=i=>{const g=Math.pow(LG[i],.6),c=COLV[ci[i]];for(let d=0;d<3;d++)nCol[i*3+d]=DIM[d]+(c[d]-DIM[d])*g;LA[i]=.1+.9*g;SZF[i]=.62+.55*g};
+ const DIM=[.55,.6,.74],LG=RM?LUM.slice():LUM0.slice(),LA=new Float32Array(n),SZF=new Float32Array(n);
+ const teinte=i=>{const g=Math.pow(LG[i],.6),c=COLV[ci[i]];for(let d=0;d<3;d++)nCol[i*3+d]=DIM[d]+(c[d]-DIM[d])*g;LA[i]=.42+.58*g;SZF[i]=.8+.4*g};
  for(let i=0;i<n;i++){BSZ[i]=.075+.026*Math.sqrt(deg[i]);teinte(i);SC[i]=ST[i]=BSZ[i]*SZF[i];AC[i]=AT[i]=LA[i];nPh[i]=i*2.399}
  const gN=geo({position:[P,3],aCol:[nCol,3],aSz:[SC,1],aA:[AC,1],aPh:[nPh,1]});
  const mN=mat({uTex:{value:tex},uScale:{value:1},uTime:{value:0},uBr:{value:RM?0:1},uR:{value:4}},
@@ -2688,7 +2688,7 @@ if(MIGRATION)toast(ic('check')+'Progression migrée : '+MIGRATION.apres+' cartes
 if('serviceWorker' in navigator&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.MOTEUR_OK=true;
 </script>
-<script src="entrainement.js?v=bq5-v74"></script>
-<script src="acces.js?v=bq5-v74"></script>
+<script src="entrainement.js?v=bq5-v76"></script>
+<script src="acces.js?v=bq5-v76"></script>
 </body>
 </html>
