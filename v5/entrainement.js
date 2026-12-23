@@ -1,6 +1,7 @@
 /* ===================================================================
    ENTRAÎNEMENT v5 : données en clair, chargées avant le moteur.
    ORAL2 : scénarios d'oral en plus de SCEN (data.js), avec grille de 4 critères notés 0 à 2.
+   Les 6 examens oraux du formateur (clés o3-ex1 à o3-ex6) sont dans data.js, chiffrés : const ORALF.
    ap (facultatif) : une application concrète par étape de la trame tr, même longueur que tr.
    CLASSEUR : exercices « trouve-le dans ton classeur », chronométrés (30 s, 1 min 30, pas trouvé) ; d = domaine affiché.
    Les clés de progression suivent la position (clx0, clx1…) : ajouter en fin de liste seulement.
